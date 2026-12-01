@@ -753,7 +753,7 @@
   <div class="collapse" id="add-rotation-form">
     <div class="card-body border-bottom" style="background:#eff6ff;">
       <div style="font-size:11px;color:#6b7280;margin-bottom:8px;">Logs hours only — does not send a preceptor evaluation request. The student can still request one themselves if needed.</div>
-      <form method="post" action="{% url 'staff_add_rotation' student.pk %}">
+      <form method="post" action="{% url 'staff_add_rotation' student.pk %}" enctype="multipart/form-data">
         {% csrf_token %}
         <div class="row g-2">
           <div class="col-md-2"><label class="form-label" style="font-size:11px;font-weight:600;">Date *</label>{{ rotation_form.rotation_date }}</div>
@@ -766,6 +766,7 @@
           <div class="col-md-2"><label class="form-label" style="font-size:11px;font-weight:600;">Shift End</label>{{ rotation_form.shift_end }}</div>
           <div class="col-md-2"><label class="form-label" style="font-size:11px;font-weight:600;">Hours *</label>{{ rotation_form.hours_completed }}</div>
           <div class="col-md-2"><label class="form-label" style="font-size:11px;font-weight:600;">Patient Contacts</label>{{ rotation_form.patient_contacts }}</div>
+          <div class="col-12"><label class="form-label" style="font-size:11px;font-weight:600;">Document <span style="font-weight:400;color:#6b7280;">(sign-in sheet, competency form, PDF — optional)</span></label>{{ rotation_form.document }}</div>
         </div>
         <button type="submit" class="btn btn-sm btn-primary mt-2" style="font-size:12px;border-radius:6px;">Save Rotation</button>
       </form>
@@ -782,6 +783,7 @@
           <th class="py-2" style="color:#6b7280;font-weight:600;border-bottom:1px solid #dde4ef;">Type</th>
           <th class="py-2" style="color:#6b7280;font-weight:600;border-bottom:1px solid #dde4ef;">Hours</th>
           <th class="py-2" style="color:#6b7280;font-weight:600;border-bottom:1px solid #dde4ef;">Patients</th>
+          <th class="py-2" style="color:#6b7280;font-weight:600;border-bottom:1px solid #dde4ef;">Document</th>
           <th class="py-2" style="color:#6b7280;font-weight:600;border-bottom:1px solid #dde4ef;">Preceptor Eval</th>
           <th class="py-2" style="color:#6b7280;font-weight:600;border-bottom:1px solid #dde4ef;">Score</th>
           <th class="py-2 pe-3" style="border-bottom:1px solid #dde4ef;"></th>
@@ -795,6 +797,29 @@
           <td class="py-2" style="color:#374151;">{{ r.get_site_type_display }}</td>
           <td class="py-2" style="color:#374151;">{{ r.hours_completed }}</td>
           <td class="py-2" style="color:#374151;">{{ r.patient_contacts }}</td>
+          <td class="py-2">
+            {% if r.document %}
+              <a href="{{ r.document.url }}" target="_blank" class="btn btn-sm btn-outline-success" style="font-size:10px;border-radius:5px;" title="Download document">
+                <i class="bi bi-file-earmark-arrow-down"></i>
+              </a>
+              <button class="btn btn-sm btn-outline-secondary ms-1" style="font-size:10px;border-radius:5px;"
+                      data-bs-toggle="collapse" data-bs-target="#doc-upload-{{ r.pk }}" title="Replace document">
+                <i class="bi bi-arrow-repeat"></i>
+              </button>
+            {% else %}
+              <button class="btn btn-sm btn-outline-primary" style="font-size:10px;border-radius:5px;"
+                      data-bs-toggle="collapse" data-bs-target="#doc-upload-{{ r.pk }}" title="Upload document">
+                <i class="bi bi-upload"></i> Upload
+              </button>
+            {% endif %}
+            <div class="collapse mt-1" id="doc-upload-{{ r.pk }}">
+              <form method="post" action="{% url 'staff_upload_rotation_doc' student.pk r.pk %}" enctype="multipart/form-data" class="d-flex gap-1 align-items-center">
+                {% csrf_token %}
+                <input type="file" name="document" class="form-control form-control-sm" style="font-size:11px;">
+                <button type="submit" class="btn btn-sm btn-primary text-nowrap" style="font-size:11px;">Save</button>
+              </form>
+            </div>
+          </td>
           <td class="py-2">
             {% with e=r.preceptor_eval %}{% if e %}
               {% if e.status == 'completed' %}

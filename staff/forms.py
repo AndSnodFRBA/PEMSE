@@ -394,7 +394,7 @@ class StaffRotationForm(forms.ModelForm):
         fields = [
             'site_name', 'site_address', 'site_city', 'site_type',
             'rotation_date', 'shift_start', 'shift_end',
-            'hours_completed', 'patient_contacts', 'course',
+            'hours_completed', 'patient_contacts', 'course', 'document',
         ]
         widgets = {
             'site_name':        forms.TextInput(attrs=_fc),
@@ -407,6 +407,7 @@ class StaffRotationForm(forms.ModelForm):
             'hours_completed':  forms.NumberInput(attrs={**_fc, 'step': '0.5', 'min': '0'}),
             'patient_contacts': forms.NumberInput(attrs={**_fc, 'min': '0'}),
             'course':           forms.Select(attrs=_fs),
+            'document':         forms.ClearableFileInput(attrs={'class': 'form-control'}),
         }
 
     def __init__(self, *args, **kwargs):
@@ -416,7 +417,22 @@ class StaffRotationForm(forms.ModelForm):
         self.fields['shift_start'].required  = False
         self.fields['shift_end'].required    = False
         self.fields['course'].required       = False
+        self.fields['document'].required     = False
         self.fields['course'].label_from_instance = lambda c: f'Option {c.option_number} — {c.name}'
+
+
+class RotationDocumentForm(forms.ModelForm):
+    """Minimal form for uploading/replacing a document on an existing clinical rotation."""
+    class Meta:
+        model  = ClinicalRotation
+        fields = ['document']
+        widgets = {
+            'document': forms.ClearableFileInput(attrs={'class': 'form-control'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['document'].required = False
 
 
 class EntranceRequirementForm(forms.ModelForm):

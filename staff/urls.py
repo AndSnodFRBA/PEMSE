@@ -67,8 +67,9 @@ urlpatterns = [
     path('students/<int:pk>/add-scenario/',                         views.add_scenario_record,      name='staff_add_scenario'),
     path('students/<int:pk>/scenarios/<int:record_pk>/delete/',     views.delete_scenario_record,   name='staff_delete_scenario'),
     # Clinical rotations (staff/instructor entry on student's behalf)
-    path('students/<int:pk>/add-rotation/',                         views.add_clinical_rotation,    name='staff_add_rotation'),
-    path('students/<int:pk>/rotations/<int:rotation_pk>/delete/',   views.delete_clinical_rotation, name='staff_delete_rotation'),
+    path('students/<int:pk>/add-rotation/',                              views.add_clinical_rotation,       name='staff_add_rotation'),
+    path('students/<int:pk>/rotations/<int:rotation_pk>/delete/',        views.delete_clinical_rotation,    name='staff_delete_rotation'),
+    path('students/<int:pk>/rotations/<int:rotation_pk>/upload-doc/',    views.upload_rotation_document,    name='staff_upload_rotation_doc'),
     # Compliance — entrance requirements & completion
     path('students/<int:pk>/entrance-reqs/',                        views.save_entrance_requirements, name='staff_save_entrance_reqs'),
     path('students/<int:pk>/completion/',                           views.save_completion_record,   name='staff_save_completion'),

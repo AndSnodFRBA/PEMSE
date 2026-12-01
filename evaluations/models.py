@@ -1,8 +1,14 @@
+import os
 import uuid
 
 from django.conf import settings
 from django.db import models
 from django.utils import timezone
+
+
+def clinical_document_path(instance, filename):
+    ext = os.path.splitext(filename)[1].lower()
+    return f'clinical-documents/{instance.student_id}/{uuid.uuid4().hex}{ext}'
 
 
 class ClinicalRotation(models.Model):
@@ -26,6 +32,11 @@ class ClinicalRotation(models.Model):
     patient_contacts = models.PositiveIntegerField(default=0)
     course           = models.ForeignKey(
         'courses.Course', null=True, blank=True, on_delete=models.SET_NULL
+    )
+    document   = models.FileField(
+        upload_to=clinical_document_path,
+        null=True, blank=True,
+        help_text='Optional supporting document (e.g. sign-in sheet, competency form, PDF).',
     )
     created_at = models.DateTimeField(auto_now_add=True)
 

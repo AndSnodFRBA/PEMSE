@@ -59,6 +59,7 @@ from .forms import (
     StaffHandbookChapterForm,
     StaffPaymentRecordForm,
     StaffRotationForm,
+    RotationDocumentForm,
     StudentNoteForm,
     StaffInviteAcceptForm,
     StaffStudentEditForm,
@@ -1748,7 +1749,7 @@ def delete_scenario_record(request, pk, record_pk):
 def add_clinical_rotation(request, pk):
     student = get_object_or_404(Student, pk=pk, role=Student.Role.STUDENT)
     if request.method == 'POST':
-        form = StaffRotationForm(request.POST)
+        form = StaffRotationForm(request.POST, request.FILES)
         if form.is_valid():
             rotation         = form.save(commit=False)
             rotation.student = student
@@ -1756,6 +1757,21 @@ def add_clinical_rotation(request, pk):
             messages.success(request, 'Clinical rotation recorded.')
         else:
             messages.error(request, 'Please correct the errors in the rotation form.')
+    return redirect(f"{reverse('staff_student_detail', args=[pk])}#clinical-rotations")
+
+
+@staff_required
+def upload_rotation_document(request, pk, rotation_pk):
+    """Upload or replace the supporting document on an existing clinical rotation."""
+    student  = get_object_or_404(Student, pk=pk, role=Student.Role.STUDENT)
+    rotation = get_object_or_404(ClinicalRotation, pk=rotation_pk, student=student)
+    if request.method == 'POST':
+        form = RotationDocumentForm(request.POST, request.FILES, instance=rotation)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Document uploaded.')
+        else:
+            messages.error(request, 'Could not upload document — please try again.')
     return redirect(f"{reverse('staff_student_detail', args=[pk])}#clinical-rotations")
 
 
