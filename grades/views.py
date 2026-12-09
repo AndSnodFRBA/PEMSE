@@ -189,6 +189,163 @@ def staff_gradebook_create(request, student_id):
     return redirect('staff_gradebook_detail', student_id=student.pk)
 
 
+def _copy_gradebook_structure(source_gb, dest_gb, entered_by):
+    """
+    Copy grade structure from source_gb into dest_gb.
+    Scores are reset to blank/NC for items not already entered in dest_gb.
+    Items already entered in dest_gb are left untouched.
+    """
+    # --- Quizzes ---
+    existing_quiz_numbers = set(dest_gb.quiz_grades.values_list('quiz_number', flat=True))
+    for q in source_gb.quiz_grades.all():
+        if q.quiz_number in existing_quiz_numbers:
+            continue
+        QuizGrade.objects.create(
+            gradebook=dest_gb,
+            quiz_number=q.quiz_number,
+            quiz_name=q.quiz_name,
+            status=QuizGrade.Status.NOT_COMPLETED,
+            score=None,
+            attempt_number=1,
+            was_reset=False,
+            missed_excused=False,
+            missed_unexcused=False,
+            date_taken=None,
+            notes='',
+            entered_by=entered_by,
+        )
+
+    # --- Section exams ---
+    existing_exam_numbers = set(dest_gb.section_exam_grades.values_list('exam_number', flat=True))
+    existing_has_final = dest_gb.section_exam_grades.filter(is_final_exam=True).exists()
+    for e in source_gb.section_exam_grades.all():
+        if e.is_final_exam and existing_has_final:
+            continue
+        if not e.is_final_exam and e.exam_number in existing_exam_numbers:
+            continue
+        SectionExamGrade.objects.create(
+            gradebook=dest_gb,
+            exam_name=e.exam_name,
+            exam_number=e.exam_number,
+            is_final_exam=e.is_final_exam,
+            status=SectionExamGrade.Status.NOT_COMPLETED,
+            score=None,
+            was_reset=False,
+            reset_count=0,
+            date_taken=None,
+            notes='',
+            entered_by=entered_by,
+        )
+
+    # --- Worksheets ---
+    existing_worksheet_names = set(dest_gb.worksheet_grades.values_list('assignment_name', flat=True))
+    for w in source_gb.worksheet_grades.all():
+        if w.assignment_name in existing_worksheet_names:
+            continue
+        WorksheetGrade.objects.create(
+            gradebook=dest_gb,
+            assignment_name=w.assignment_name,
+            score=0,
+            date_submitted=None,
+            notes='',
+            entered_by=entered_by,
+        )
+
+    # --- Skills ---
+    existing_skill_names = set(dest_gb.skills_grades.values_list('skill_name', flat=True))
+    for s in source_gb.skills_grades.all():
+        if s.skill_name in existing_skill_names:
+            continue
+        SkillsGrade.objects.create(
+            gradebook=dest_gb,
+            skill_name=s.skill_name,
+            score=0,
+            passed=False,
+            attempt_number=1,
+            date_evaluated=None,
+            evaluator_name='',
+            notes='',
+            entered_by=entered_by,
+        )
+
+    # --- Participation deductions (append only if none yet) ---
+    if not dest_gb.participation_deductions.exists():
+        for d in source_gb.participation_deductions.all():
+            ParticipationDeduction.objects.create(
+                gradebook=dest_gb,
+                reason=d.reason,
+                points=d.points,
+                date=d.date,
+                notes=d.notes,
+                recorded_by=entered_by,
+            )
+
+
+@staff_required
+def staff_gradebook_copy_course(request, course_id):
+    """
+    Bulk copy: pick a source gradebook (from any prior course) as the template,
+    then create/update gradebooks for every student enrolled in the destination course.
+    Items already entered for a student are left untouched; new items are added with blank scores.
+    """
+    dest_course = get_object_or_404(Course, pk=course_id)
+    enrolled_students = list(
+        CourseEnrollment.objects.filter(course=dest_course)
+        .select_related('student')
+        .order_by('student__last_name', 'student__first_name')
+    )
+
+    # Find a sample source gradebook — any gradebook from a different course
+    # We just need the structure (quiz names/numbers, exam names, etc.)
+    source_courses = Course.objects.filter(
+        gradebooks__isnull=False
+    ).exclude(pk=dest_course.pk).distinct().order_by('-start_date')
+
+    if request.method == 'POST':
+        source_course_id = request.POST.get('source_course')
+        if not source_course_id:
+            messages.error(request, 'Please select a source course.')
+            return redirect('staff_gradebook_copy_course', course_id=course_id)
+
+        source_course = get_object_or_404(Course, pk=source_course_id)
+        # Use the first available gradebook from that course as the structure template
+        template_gb = GradeBook.objects.filter(course=source_course).first()
+        if not template_gb:
+            messages.error(request, 'No gradebook found for that course to copy from.')
+            return redirect('staff_gradebook_copy_course', course_id=course_id)
+
+        copied = 0
+        skipped = 0
+        for enrollment in enrolled_students:
+            student = enrollment.student
+            dest_gb, _ = GradeBook.objects.get_or_create(student=student, course=dest_course)
+            if dest_gb.is_finalized:
+                skipped += 1
+                continue
+            _copy_gradebook_structure(template_gb, dest_gb, request.user)
+            log_grade_change(
+                gradebook=dest_gb,
+                changed_by=request.user,
+                change_type='create',
+                model_name='GradeBook',
+                record_id=dest_gb.pk,
+                notes=f'Structure copied from {source_course.name} (template gradebook #{template_gb.pk})',
+            )
+            copied += 1
+
+        msg = f'Gradebook structure copied to {copied} student(s) in {dest_course.name}.'
+        if skipped:
+            msg += f' {skipped} finalized gradebook(s) were skipped.'
+        messages.success(request, msg)
+        return redirect('staff_grade_overview')
+
+    return render(request, 'grades/staff_gradebook_copy_course.html', {
+        'dest_course': dest_course,
+        'enrolled_students': [e.student for e in enrolled_students],
+        'source_courses': source_courses,
+    })
+
+
 @login_required
 def staff_quiz_edit(request, student_id, quiz_number):
     student = get_object_or_404(Student, pk=student_id, role=Student.Role.STUDENT)

@@ -1,0 +1,77 @@
+{% extends 'staff/base_staff.html' %}
+{% block title %}Copy Gradebook — {{ AGENCY_SHORT_NAME }} Staff Portal{% endblock %}
+
+{% block content %}
+<div class="staff-topbar">
+  <h1 class="staff-page-title">Copy Gradebook Structure</h1>
+  <a href="{% url 'staff_grade_overview' %}" class="btn btn-sm btn-outline-secondary">
+    <i class="bi bi-arrow-left me-1"></i> Back to Grade Book
+  </a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header">
+        <h5 class="mb-0">Destination: {{ dest_course.name }}</h5>
+      </div>
+      <div class="card-body">
+        <p class="text-muted mb-3">
+          Select a previous course to copy its gradebook structure (quiz names, exam names, worksheets, and skills)
+          to all <strong>{{ enrolled_students|length }} enrolled student(s)</strong> in this course.
+        </p>
+        <ul class="text-muted small mb-4">
+          <li>Items already entered for a student will <strong>not</strong> be changed.</li>
+          <li>New items will be created as placeholders — no scores entered yet.</li>
+          <li>Finalized gradebooks are skipped automatically.</li>
+        </ul>
+
+        {% if source_courses %}
+        <form method="post">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label for="source_course" class="form-label fw-semibold">Copy structure from:</label>
+            <select name="source_course" id="source_course" class="form-select" required>
+              <option value="">— Select a course —</option>
+              {% for c in source_courses %}
+              <option value="{{ c.pk }}">{{ c.name }}{% if c.start_date %} ({{ c.start_date|date:"M Y" }}){% endif %}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary"
+            onclick="return confirm('Copy gradebook structure from the selected course to all {{ enrolled_students|length }} student(s) in {{ dest_course.name }}? Items already entered will not be changed.')">
+            <i class="bi bi-copy me-1"></i> Copy to All Students
+          </button>
+        </form>
+        {% else %}
+        <div class="alert alert-warning">
+          No other courses with gradebooks found to copy from.
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header">
+        <h6 class="mb-0">Students who will receive the structure ({{ enrolled_students|length }})</h6>
+      </div>
+      {% if enrolled_students %}
+      <ul class="list-group list-group-flush">
+        {% for student in enrolled_students %}
+        <li class="list-group-item d-flex justify-content-between align-items-center py-2">
+          <span>{{ student.get_full_name }}</span>
+          <a href="{% url 'staff_gradebook_detail' student.pk %}" class="btn btn-xs btn-outline-secondary" style="font-size:11px;padding:2px 8px;">
+            View Gradebook
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="card-body text-muted">No students enrolled in this course yet.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
