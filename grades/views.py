@@ -200,6 +200,7 @@ def _copy_gradebook_structure(source_gb, dest_gb, entered_by):
     for q in source_gb.quiz_grades.all():
         if q.quiz_number in existing_quiz_numbers:
             continue
+        existing_quiz_numbers.add(q.quiz_number)
         QuizGrade.objects.create(
             gradebook=dest_gb,
             quiz_number=q.quiz_number,
@@ -217,12 +218,18 @@ def _copy_gradebook_structure(source_gb, dest_gb, entered_by):
 
     # --- Section exams ---
     existing_exam_numbers = set(dest_gb.section_exam_grades.values_list('exam_number', flat=True))
+    existing_exam_names = set(dest_gb.section_exam_grades.values_list('exam_name', flat=True))
     existing_has_final = dest_gb.section_exam_grades.filter(is_final_exam=True).exists()
     for e in source_gb.section_exam_grades.all():
         if e.is_final_exam and existing_has_final:
             continue
-        if not e.is_final_exam and e.exam_number in existing_exam_numbers:
+        if not e.is_final_exam and (e.exam_number in existing_exam_numbers
+                                    or e.exam_name in existing_exam_names):
             continue
+        existing_exam_numbers.add(e.exam_number)
+        existing_exam_names.add(e.exam_name)
+        if e.is_final_exam:
+            existing_has_final = True
         SectionExamGrade.objects.create(
             gradebook=dest_gb,
             exam_name=e.exam_name,
@@ -242,6 +249,7 @@ def _copy_gradebook_structure(source_gb, dest_gb, entered_by):
     for w in source_gb.worksheet_grades.all():
         if w.assignment_name in existing_worksheet_names:
             continue
+        existing_worksheet_names.add(w.assignment_name)
         WorksheetGrade.objects.create(
             gradebook=dest_gb,
             assignment_name=w.assignment_name,
@@ -256,6 +264,7 @@ def _copy_gradebook_structure(source_gb, dest_gb, entered_by):
     for s in source_gb.skills_grades.all():
         if s.skill_name in existing_skill_names:
             continue
+        existing_skill_names.add(s.skill_name)
         SkillsGrade.objects.create(
             gradebook=dest_gb,
             skill_name=s.skill_name,
