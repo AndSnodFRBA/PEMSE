@@ -244,6 +244,17 @@ def _copy_gradebook_structure(source_gb, dest_gb, entered_by):
             entered_by=entered_by,
         )
 
+    # --- Clean up blank duplicate exams (same name, no score, not completed) ---
+    seen_names = set()
+    for ex in dest_gb.section_exam_grades.order_by('pk'):
+        if ex.is_final_exam:
+            continue
+        if ex.exam_name in seen_names and ex.score is None \
+                and ex.status == SectionExamGrade.Status.NOT_COMPLETED:
+            ex.delete()
+        else:
+            seen_names.add(ex.exam_name)
+
     # --- Worksheets ---
     existing_worksheet_names = set(dest_gb.worksheet_grades.values_list('assignment_name', flat=True))
     for w in source_gb.worksheet_grades.all():
