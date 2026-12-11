@@ -505,10 +505,20 @@ def registration_form_view(request):
                        if not getattr(student, f, '').strip()]
             if missing:
                 messages.error(request, 'Please complete all required personal information fields (name, phone, address) before submitting.')
-            elif not student.contract_signed:
-                messages.error(request, 'Please sign the payment contract first.')
             elif not enrollment:
                 messages.error(request, 'Please select a course first.')
+            elif enrollment.course.includes_shirt and not enrollment.shirt_size:
+                messages.error(request, 'Please select your polo shirt size.')
+            elif not payment.method or not payment.pay_option:
+                messages.error(request, 'Please choose a payment method and payment option, then save your payment information.')
+            elif payment.method == PaymentRecord.Method.CHECK and not payment.check_number.strip():
+                messages.error(request, 'Please enter your check number.')
+            elif payment.method == PaymentRecord.Method.DEPT and not all(
+                    getattr(payment, f).strip() for f in
+                    ('dept_name', 'dept_address', 'dept_contact', 'dept_phone', 'dept_email')):
+                messages.error(request, 'Please complete all department payment fields (name, address, contact, phone, email).')
+            elif not student.contract_signed:
+                messages.error(request, 'Please sign the payment contract first.')
             else:
                 conf_prefix = settings.AGENCY_SHORT_NAME.replace(' ', '')
                 conf = f'{conf_prefix}-{timezone.now().year}-{str(uuid.uuid4())[:8].upper()}'
