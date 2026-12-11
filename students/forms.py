@@ -59,7 +59,7 @@ class ProfileForm(forms.ModelForm):
             'profile_photo': forms.ClearableFileInput(attrs={'accept': 'image/jpeg,image/png,image/gif'}),
         }
 
-    REQUIRED_FIELDS = {'first_name', 'last_name', 'phone', 'address', 'city', 'state', 'zip_code'}
+    REQUIRED_FIELDS = {'first_name', 'last_name', 'phone', 'address', 'city', 'state', 'zip_code', 'date_of_birth'}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

@@ -503,8 +503,10 @@ def registration_form_view(request):
         elif action == 'submit_registration':
             missing = [f for f in ('first_name', 'last_name', 'phone', 'address', 'city', 'state', 'zip_code')
                        if not getattr(student, f, '').strip()]
+            if not student.date_of_birth:
+                missing.append('date_of_birth')
             if missing:
-                messages.error(request, 'Please complete all required personal information fields (name, phone, address) before submitting.')
+                messages.error(request, 'Please complete all required personal information fields (name, phone, address, date of birth) before submitting.')
             elif not enrollment:
                 messages.error(request, 'Please select a course first.')
             elif enrollment.course.includes_shirt and not enrollment.shirt_size:

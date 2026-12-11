@@ -90,6 +90,10 @@
         </div>
       </div>
     </div>
+    <div style="margin-top:12px;max-width:340px;">
+      <label class="form-label">Date of birth *</label>
+      <input type="date" name="date_of_birth" class="form-control" value="{{ user.date_of_birth|date:'Y-m-d' }}" required>
+    </div>
     <div style="margin-top:16px;">
       <button type="submit" class="btn-ghost" {% if registration_locked %}disabled title="Your registration is locked"{% endif %}>
         {% if registration_locked %}<i class="bi bi-lock-fill me-1"></i>{% endif %}Save personal info
